@@ -1,0 +1,38 @@
+---
+---
+
+@import "jekyll-theme-minimal";
+
+// Widen the layout: put the theme's sidebar on top and let the content
+// use the full page width instead of a 500px column on the right.
+.wrapper {
+  width: auto;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+header,
+section,
+footer {
+  float: none;
+  position: static;
+  width: auto;
+}
+
+header {
+  padding-bottom: 20px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+footer {
+  padding-top: 20px;
+  border-top: 1px solid #e5e5e5;
+}
+
+@media print, screen and (max-width: 720px) {
+  .wrapper {
+    padding: 0 15px;
+  }
+}
