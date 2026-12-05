@@ -8,7 +8,7 @@ by Arjun Johal
 
 ## Introduction
 
-When home cooks look for something to make, many of them filter by labels like **"healthy"** or **"low-calorie"**. On recipe sites like [food.com](https://www.food.com/), these labels are tags that the person posting the recipe picks. Nobody checks them against the recipe's actual nutrition. Most recipes posted online also don't come with a nutrition label, so a cook usually has no easy way to know how many calories a dish has before making it.
+When home cooks look for something to make, many of them filter by labels like **"healthy"** or **"low-calorie"**. On recipe sites like [food.com](https://www.food.com/), these labels are tags that the person posting the recipe picks. Nobody checks them against the recipe's actual nutrition. Most recipes posted online also don't come with a nutrition label, so a cook usually has no easy way to know how many calories a dish **actually** has before making it.
 
 This project uses two datasets of recipes and reviews scraped from food.com to answer one question:
 
@@ -43,7 +43,7 @@ The two are joined on recipe ID so each recipe can be given an average rating.
 | `id` | The recipe's unique ID |
 | `minutes` | How many minutes the recipe takes to prepare |
 | `tags` | Food.com tags for the recipe, such as `'healthy'`, `'low-calorie'`, `'desserts'`, and `'main-dish'`. This is where the "healthy" label comes from: a recipe counts as healthy if it has the `'healthy'` or `'healthy-2'` tag. |
-| `nutrition` | Nutrition information, stored as a list of seven numbers: `[calories, total fat (PDV), sugar (PDV), sodium (PDV), protein (PDV), saturated fat (PDV), carbohydrates (PDV)]`. PDV means "percent of daily value." Calories are per serving. |
+| `nutrition` | Nutrition information, stored as a list of seven numbers: `[calories, total fat (PDV), sugar (PDV), sodium (PDV), protein (PDV), saturated fat (PDV), carbohydrates (PDV)]`. PDV means "percent of daily value." |
 | `n_steps` | The number of steps in the recipe |
 | `steps` | The text of each step, in order |
 | `ingredients` | The list of ingredients |
@@ -64,7 +64,7 @@ The most important column for the question is `nutrition`, which I split into se
 
 ### Data cleaning
 
-Each cleaning step below responds to something about how the data was produced. People post recipes to food.com and fill in the name, ingredients, steps, cooking time, and tags themselves. The site attaches a nutrition label, and other users leave reviews. The data was then scraped and saved to CSV files.
+Each cleaning step responds to something about how the data was produced. People post recipes to food.com and fill in the name, ingredients, steps, cooking time, and tags themselves. The site attaches a nutrition label, and other users leave reviews. The data was then scraped and saved to CSV files.
 
 1. **Merged recipes with reviews and turned ratings of 0 into missing values.** I left-joined the recipes onto the reviews by recipe ID so I could compute each recipe's average rating. On food.com the lowest star rating is 1. A rating of 0 means the reviewer wrote a review without picking any stars, so it's a missing rating, not a terrible one. If I had left the 0s in, they would have dragged down the average rating of any recipe with a text-only review. I replaced them with `NaN` before averaging, and stored the result in a new column, `avg_rating`. After this step, **2,609 recipes (about 3%)** have no rating at all, either because nobody reviewed them or because every review was text-only. Those recipes are the focus of the missingness analysis.
 
@@ -82,7 +82,7 @@ Each cleaning step below responds to something about how the data was produced. 
 
 8. **Created `protein_per_100cal`** (protein % daily value per 100 calories). It measures how much protein a recipe gives for its calories.
 
-**What I deliberately kept.** Calories on food.com are supposed to be per serving, but some authors enter a whole dish as a single serving. As a result, some recipes have very large calorie counts, such as a full cake or a batch of hot cocoa mix, and the highest is **45,609 calories**. Some cooking times are also months long, for things like homemade vanilla extract. These are real values that the site shows to its users, not data-entry errors, so I kept them. Instead of removing them, I limit their effect: I summarize with **medians** instead of means, use **log scales** in plots, and predict **log calories** in the model.
+**What I deliberately kept:** Calories on food.com are supposed to be per serving, but some authors enter a whole dish as a single serving. As a result, some recipes have very large calorie counts, such as a full cake or a batch of hot cocoa mix, and the highest is **45,609 calories**. Some cooking times are also months long, for things like homemade vanilla extract. These are real values that the site shows to its users, not data-entry errors, so I kept them. Instead of removing them, I limit their effect: I summarize with **medians** instead of means, use **log scales** in plots, and predict **log calories** in the model. A log scale compresses the long right tail, so a 45,000-calorie recipe no longer squeezes the typical 200–500-calorie recipes into one corner of a plot. Modeling log calories also means the model is judged on *percentage* errors rather than raw calorie errors, so a handful of huge whole-dish recipes can't dominate its fit.
 
 Here are the first five rows of the cleaned DataFrame, showing the columns most relevant to the question:
 
@@ -136,19 +136,21 @@ This table puts exact numbers on the box plot above. In 10 of the 11 courses, he
 
 The same comparison for sugar shows the other side of the label:
 
-| course | Not healthy (median sugar PDV) | Healthy (median sugar PDV) | Difference |
+| course | Not healthy (median sugar, % DV) | Healthy (median sugar, % DV) | Difference (percentage points) |
 |:---|---:|---:|---:|
-| beverages | 47 | 88 | +41 |
-| condiments-etc | 16 | 52 | +36 |
-| breakfast | 18 | 49 | +31 |
-| desserts | 91 | 105 | +14 |
-| main-dish | 17 | 24 | +7 |
-| other | 17 | 24 | +7 |
-| appetizers | 8 | 12 | +4 |
-| salads | 21 | 25 | +4 |
-| soups-stews | 19 | 23 | +4 |
-| side-dishes | 14 | 16 | +2 |
-| breads | 35 | 25 | −10 |
+| beverages | 47% | 88% | +41 pts |
+| condiments-etc | 16% | 52% | +36 pts |
+| breakfast | 18% | 49% | +31 pts |
+| desserts | 91% | 105% | +14 pts |
+| main-dish | 17% | 24% | +7 pts |
+| other | 17% | 24% | +7 pts |
+| appetizers | 8% | 12% | +4 pts |
+| salads | 21% | 25% | +4 pts |
+| soups-stews | 19% | 23% | +4 pts |
+| side-dishes | 14% | 16% | +2 pts |
+| breads | 35% | 25% | −10 pts |
+
+*Sugar is measured as a percent of the recommended daily value (% DV), not in grams. A difference of +41 points means, for example, 88% vs. 47% of a day's recommended sugar.*
 
 Healthy-tagged recipes have **more sugar in 10 of 11 courses**. The gap is largest for beverages, condiments and sauces, and breakfast foods. Breads are the only course where healthy recipes have less. The two tables together show the central pattern of this project: "healthy" recipes save calories and fat, but they tend to add sugar.
 
@@ -168,8 +170,8 @@ A recipe's average rating is missing when nobody has given it a star rating. On 
 
 Next, I tested whether the missingness of `avg_rating` depends on other columns in the data. **2,609 recipes (about 3%)** have no average rating. For each test, I compared a column's distribution between recipes **with** a rating and recipes **without** one.
 
-- **Test statistic:** the **Kolmogorov–Smirnov (K–S) statistic**, which measures the largest gap between the two groups' distributions. I used it instead of a difference in means because `minutes` and the nutrition columns are very skewed, and a few extreme recipes would dominate the means.
-- **Method:** a permutation test. I shuffled which recipes are "missing" 1,000 times, to see what the K–S statistic looks like when missingness has nothing to do with the column.
+- **Test statistic:** the **Kolmogorov-Smirnov (K–S) statistic**, which measures the largest gap between the two groups' distributions. I used it instead of a difference in means because `minutes` and the nutrition columns are very skewed, and a few extreme recipes would dominate the means.
+- **Method:** a permutation test. I shuffled which recipes are "missing" 1,000 times, to see what the K-S statistic looks like when missingness has nothing to do with the column.
 - **Significance level:** 0.05.
 
 #### Cooking time (`minutes`): the missingness appears to depend on it
@@ -327,7 +329,7 @@ These results make sense. Knowing that a recipe is a 9-ingredient dessert that t
 
 ## Final Model
 
-The baseline knew *how many* ingredients a recipe had, but not *what* they were. That's its main weakness. Calories come mostly from what's in the dish: two sticks of butter and a cup of heavy cream versus a bag of spinach and some lemon juice. The final model keeps every baseline feature and adds features built from the recipe's text, which is all written by the author when the recipe is posted.
+The baseline knew *how many* ingredients a recipe had, but not *what* they were. That was its main weakness. Calories come mostly from what's in the dish: two sticks of butter and a cup of heavy cream versus a bag of spinach and some lemon juice. The final model keeps every baseline feature and adds features built from the recipe's text, which is all written by the author when the recipe is posted.
 
 ### Features added and why
 
@@ -441,3 +443,5 @@ The p-value of 0.992 is far above 0.05, so I **fail to reject the null hypothesi
 ### Back to the main question
 
 **Does "healthy" really mean healthy?** Only partly. On food.com, recipes tagged healthy tend to have fewer calories and much less fat, but **more sugar**, so the label seems to mean *low-fat* more than healthier overall. Once a model knows a recipe's ingredients, the `healthy` tag adds almost nothing to its calorie estimate. And a calorie estimator built from the ingredient list appears to work at least as well for healthy recipes as for any others. For a cook trying to eat well, the ingredient list seems to be a more reliable guide than the label.
+
+So the next time you see a recipe tagged "healthy," take it with a grain of salt, or, judging by the data, a grain of sugar.
