@@ -1,38 +1,28 @@
 ---
 ---
 
-@import "jekyll-theme-minimal";
+@import "jekyll-theme-merlot";
 
-// Widen the layout: put the theme's sidebar on top and let the content
-// use the full page width instead of a 500px column on the right.
-.wrapper {
+// Widen the layout so content uses more of the page
+// instead of merlot's default 670px column.
+div.shell {
   width: auto;
   max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 20px;
 }
 
-header,
-section,
-footer {
-  float: none;
-  position: static;
-  width: auto;
+section#main_content {
+  padding: 20px 40px 0;
 }
 
-header {
-  padding-bottom: 20px;
-  margin-bottom: 30px;
-  border-bottom: 1px solid #e5e5e5;
-}
-
-footer {
-  padding-top: 20px;
-  border-top: 1px solid #e5e5e5;
+// Keep the decorative strip centered under the header ribbon.
+span.banner-fix {
+  left: 50%;
+  margin-left: -335px;
 }
 
 @media print, screen and (max-width: 720px) {
-  .wrapper {
-    padding: 0 15px;
+  section#main_content {
+    padding: 20px 10px 0;
   }
 }
