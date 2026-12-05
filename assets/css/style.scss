@@ -17,3 +17,24 @@
     padding: 0;
   }
 }
+
+// Darker text (tactile's default body text is a light gray, #6d6d6d).
+body {
+  color: #222;
+}
+
+// Black gridlines on tables, with normal-weight text in the cells.
+table {
+  border-collapse: collapse;
+  border: 1px solid #000;
+}
+
+th,
+td {
+  border: 1px solid #000;
+  padding: 6px 10px;
+}
+
+td {
+  font-weight: 400;
+}
